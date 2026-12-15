@@ -323,20 +323,14 @@ def main():
                 return 0
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.add(Beam(bird))
-<<<<<<< musou_kokaton.py
             if event.type == pg.KEYDOWN and event.key == pg.K_s:
                 if score.value > 50 and len(shields) == 0:  # スコア50より大＆壁が他に無い
                     shields.add(Shield(bird, 400))
                     score.value -= 50  # 50点消費
-=======
-
             if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
                 if score.value > 200:  # スコアが200より大のとき
-                
-                 gras.add(Gravity(400))  # 発動時間400フレーム
-                 score.value -= 200  # 消費スコア200
-            
->>>>>>> ../backup/musou_kokaton_mine.py
+                    gras.add(Gravity(400))  # 発動時間400フレーム
+                    score.value -= 200  # 消費スコア200
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -356,19 +350,16 @@ def main():
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
             score.value += 1  # 1点アップ
 
-<<<<<<< musou_kokaton.py
         for bomb in pg.sprite.groupcollide(bombs, shields, True, False).keys():  # 防御壁と衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
-=======
-        for bomb in pg.sprite.groupcollide(bombs, gras, True, False).keys():
+
+        for bomb in pg.sprite.groupcollide(bombs, gras, True, False).keys():  # 重力場と衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
             score.value += 1  # 1点アップ
 
-        for emy in pg.sprite.groupcollide(emys, gras, True, False).keys():
+        for emy in pg.sprite.groupcollide(emys, gras, True, False).keys():  # 重力場と衝突した敵機リスト
             exps.add(Explosion(emy, 100))  # 爆発エフェクト
             score.value += 10  # 10点アップ
-
->>>>>>> ../backup/musou_kokaton_mine.py
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
             bird.change_img(8, screen)  # こうかとん悲しみエフェクト
