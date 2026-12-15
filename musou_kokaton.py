@@ -126,6 +126,7 @@ class Bomb(pg.sprite.Sprite):
         self.rect.centerx = emy.rect.centerx
         self.rect.centery = emy.rect.centery+emy.rect.height//2
         self.speed = 6
+        self.state = "active"
 
     def update(self):
         """
@@ -222,6 +223,31 @@ class Enemy(pg.sprite.Sprite):
             self.state = "stop"
         self.rect.move_ip(self.vx, self.vy)
 
+class EMP:
+    """
+    電磁パルス(EMP)に関するクラス
+    """
+    def __init__(self, emys:pg.sprite.Group, bombs:pg.sprite.Group, screen:pg.Surface):
+        """
+        EMPを発動させる,敵機と爆弾を無効化する
+        引数1 emys：敵機のグループ
+        引数2 bombs：爆弾のグループ
+        引数3 screen：画面Surface
+        """
+        for emy in emys:
+            if emy.interval != math.inf:  # 無効化済みならラプラシアンを重ねてかけない
+                emy.interval = math.inf  # 敵機の爆弾投下を無効化
+                emy.image = pg.transform.laplacian(emy.image)  # 敵機の画像を変化させる
+        for bomb in bombs:
+            if bomb.state != "inactive":  # すでに無効化済みなら再度減速しない
+                bomb.speed = bomb.speed // 2  # 爆弾の速度を半分にする
+                bomb.state = "inactive"  # 爆弾を無効化
+        self.image = pg.Surface((WIDTH, HEIGHT))
+        self.image.fill((255,255,0))  # 黄色で塗りつぶす
+        self.image.set_alpha(128)  # 半透明にする
+        screen.blit(self.image, (0, 0))
+        pg.display.update()
+        time.sleep(0.05)  # 0.05秒表示
 
 class Score:
     """
@@ -263,6 +289,10 @@ def main():
                 return 0
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.add(Beam(bird))
+            if event.type == pg.KEYDOWN and event.key == pg.K_e:
+                if score.value > 20:  # EMPを発動するためのスコア条件
+                    EMP(emys, bombs, screen)
+                    score.value -= 20  # EMP発動に必要なスコアを減算
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -283,6 +313,8 @@ def main():
             score.value += 1  # 1点アップ
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
+            if bomb.state == "inactive": # 無効化された爆弾はゲームオーバーにならない
+                continue
             bird.change_img(8, screen)  # こうかとん悲しみエフェクト
             score.update(screen)
             pg.display.update()
