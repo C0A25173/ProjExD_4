@@ -302,6 +302,7 @@ class Score:
         screen.blit(self.image, self.rect)
 
 
+
 class Gravity(pg.sprite.Sprite):
     """
     重力場に関するクラス
@@ -328,11 +329,31 @@ class Gravity(pg.sprite.Sprite):
             self.kill()
 
 
+
+class Life:
+    def __init__(self ,num :int):
+        self.num = num
+        self.image = pg.Surface((40,40))
+        self.image.set_colorkey((0, 0, 0))
+        points = [(16*math.sin(t/100)**3 +20,
+                    -(13*math.cos(t/100)-5*math.cos(2*t/100)-2*math.cos(3*t/100)-math.cos(4*t/100)) +20
+                    ) for t in range(0, 628) ]
+        pg.draw.polygon(self.image, (255, 0, 0), points)
+
+    def update(self, screen: pg.Surface):
+        for i in range(self.num):
+            rect = self.image.get_rect()
+            rect.center = (WIDTH-50 -i * 50, HEIGHT-50)
+            screen.blit(self.image, rect)
+
+        
+
 def main():
     pg.display.set_caption("真！こうかとん無双")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load(f"fig/pg_bg.jpg")
     score = Score()
+    life = Life(3)
 
     bird = Bird(3, (900, 400))
     bombs = pg.sprite.Group()
@@ -394,13 +415,16 @@ def main():
             score.value += 10  # 10点アップ
 
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
-            if bomb.state == "inactive": # 無効化された爆弾はゲームオーバーにならない
-                continue
-            bird.change_img(8, screen)  # こうかとん悲しみエフェクト
-            score.update(screen)
-            pg.display.update()
-            time.sleep(2)
-            return
+            exps.add(Explosion(bomb, 50))
+            life.num -= 1
+            if life.num <= 0:
+                bird.change_img(8, screen)  # こうかとん悲しみエフェクト
+                life.update(screen)  #
+                score.update(screen)
+                pg.display.update()
+                time.sleep(2)
+                return
+
 
         gras.draw(screen)  # 重力場の描画（背景の上，他のスプライトの下）
         gras.update()
@@ -413,8 +437,12 @@ def main():
         bombs.draw(screen)
         exps.update()
         exps.draw(screen)
+
         shields.update()
         shields.draw(screen)
+
+        life.update(screen)
+
         score.update(screen)
         pg.display.update()
         tmr += 1
