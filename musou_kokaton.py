@@ -126,6 +126,7 @@ class Bomb(pg.sprite.Sprite):
         self.rect.centerx = emy.rect.centerx
         self.rect.centery = emy.rect.centery+emy.rect.height//2
         self.speed = 6
+        self.state = "active"
 
     def update(self):
         """
@@ -223,6 +224,32 @@ class Enemy(pg.sprite.Sprite):
         self.rect.move_ip(self.vx, self.vy)
 
 
+class EMP:
+    """
+    電磁パルス(EMP)に関するクラス
+    """
+    def __init__(self, emys:pg.sprite.Group, bombs:pg.sprite.Group, screen:pg.Surface):
+        """
+        EMPを発動させる,敵機と爆弾を無効化する
+        引数1 emys：敵機のグループ
+        引数2 bombs：爆弾のグループ
+        引数3 screen：画面Surface
+        """
+        for emy in emys:
+            if emy.interval != math.inf:  # 無効化済みならラプラシアンを重ねてかけない
+                emy.interval = math.inf  # 敵機の爆弾投下を無効化
+                emy.image = pg.transform.laplacian(emy.image)  # 敵機の画像を変化させる
+        for bomb in bombs:
+            if bomb.state != "inactive":  # すでに無効化済みなら再度減速しない
+                bomb.speed = bomb.speed // 2  # 爆弾の速度を半分にする
+                bomb.state = "inactive"  # 爆弾を無効化
+        self.image = pg.Surface((WIDTH, HEIGHT))
+        self.image.fill((255,255,0))  # 黄色で塗りつぶす
+        self.image.set_alpha(128)  # 半透明にする
+        screen.blit(self.image, (0, 0))
+        pg.display.update()
+        time.sleep(0.05)  # 0.05秒表示
+
 class Shield(pg.sprite.Sprite):
     """
     防御壁に関するクラス
@@ -274,6 +301,7 @@ class Score:
         self.image = self.font.render(f"Score: {self.value}", 0, self.color)
         screen.blit(self.image, self.rect)
 
+
 class Gravity(pg.sprite.Sprite):
     """
     重力場に関するクラス
@@ -299,16 +327,16 @@ class Gravity(pg.sprite.Sprite):
         if self.life < 0:
             self.kill()
 
+
 def main():
     pg.display.set_caption("真！こうかとん無双")
     screen = pg.display.set_mode((WIDTH, HEIGHT))
     bg_img = pg.image.load(f"fig/pg_bg.jpg")
     score = Score()
-    score.value = 1000  # テスト用（提出前に必ず削除すること）
 
     bird = Bird(3, (900, 400))
     bombs = pg.sprite.Group()
-    gras = pg.sprite.Group() 
+    gras = pg.sprite.Group()  # 重力場グループ
     beams = pg.sprite.Group()
     exps = pg.sprite.Group()
     emys = pg.sprite.Group()
@@ -323,20 +351,18 @@ def main():
                 return 0
             if event.type == pg.KEYDOWN and event.key == pg.K_SPACE:
                 beams.add(Beam(bird))
-<<<<<<< musou_kokaton.py
             if event.type == pg.KEYDOWN and event.key == pg.K_s:
                 if score.value > 50 and len(shields) == 0:  # スコア50より大＆壁が他に無い
                     shields.add(Shield(bird, 400))
                     score.value -= 50  # 50点消費
-=======
-
             if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
                 if score.value > 200:  # スコアが200より大のとき
-                
-                 gras.add(Gravity(400))  # 発動時間400フレーム
-                 score.value -= 200  # 消費スコア200
-            
->>>>>>> ../backup/musou_kokaton_mine.py
+                    gras.add(Gravity(400))  # 発動時間400フレーム
+                    score.value -= 200  # 消費スコア200
+            if event.type == pg.KEYDOWN and event.key == pg.K_e:
+                if score.value > 20:  # EMPを発動するためのスコア条件
+                    EMP(emys, bombs, screen)
+                    score.value -= 20  # EMP発動に必要なスコアを減算
         screen.blit(bg_img, [0, 0])
 
         if tmr%200 == 0:  # 200フレームに1回，敵機を出現させる
@@ -356,21 +382,20 @@ def main():
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
             score.value += 1  # 1点アップ
 
-<<<<<<< musou_kokaton.py
         for bomb in pg.sprite.groupcollide(bombs, shields, True, False).keys():  # 防御壁と衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
-=======
-        for bomb in pg.sprite.groupcollide(bombs, gras, True, False).keys():
+
+        for bomb in pg.sprite.groupcollide(bombs, gras, True, False).keys():  # 重力場内の爆弾リスト
             exps.add(Explosion(bomb, 50))  # 爆発エフェクト
             score.value += 1  # 1点アップ
 
-        for emy in pg.sprite.groupcollide(emys, gras, True, False).keys():
+        for emy in pg.sprite.groupcollide(emys, gras, True, False).keys():  # 重力場内の敵機リスト
             exps.add(Explosion(emy, 100))  # 爆発エフェクト
             score.value += 10  # 10点アップ
 
->>>>>>> ../backup/musou_kokaton_mine.py
-
         for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
+            if bomb.state == "inactive": # 無効化された爆弾はゲームオーバーにならない
+                continue
             bird.change_img(8, screen)  # こうかとん悲しみエフェクト
             score.update(screen)
             pg.display.update()
