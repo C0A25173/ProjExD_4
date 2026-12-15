@@ -72,6 +72,8 @@ class Bird(pg.sprite.Sprite):
         self.rect = self.image.get_rect()
         self.rect.center = xy
         self.speed = 10
+        self.state = "normal"  # 状態（normal：通常／hyper：無敵）
+        self.hyper_life = 0  # 無敵状態の残り時間
 
     def change_img(self, num: int, screen: pg.Surface):
         """
@@ -99,6 +101,12 @@ class Bird(pg.sprite.Sprite):
         if not (sum_mv[0] == 0 and sum_mv[1] == 0):
             self.dire = tuple(sum_mv)
             self.image = self.imgs[self.dire]
+        if self.state == "hyper":  # 無敵状態のとき
+            self.image = pg.transform.laplacian(self.imgs[self.dire])  # 画像を変換
+            self.hyper_life -= 1
+            if self.hyper_life < 0:  # 発動時間が終わったら通常状態に戻す
+                self.state = "normal"
+                self.image = self.imgs[self.dire]
         screen.blit(self.image, self.rect)
 
 
@@ -376,6 +384,11 @@ def main():
                 if score.value > 50 and len(shields) == 0:  # スコア50より大＆壁が他に無い
                     shields.add(Shield(bird, 400))
                     score.value -= 50  # 50点消費
+            if event.type == pg.KEYDOWN and event.key == pg.K_RSHIFT:
+                if score.value > 100 and bird.state == "normal":  # スコア100より大＆無敵中でない
+                    bird.state = "hyper"  # 無敵状態にする
+                    bird.hyper_life = 500  # 発動時間500フレーム
+                    score.value -= 100  # 100点消費
             if event.type == pg.KEYDOWN and event.key == pg.K_RETURN:
                 if score.value > 200:  # スコアが200より大のとき
                     gras.add(Gravity(400))  # 発動時間400フレーム
@@ -414,9 +427,13 @@ def main():
             exps.add(Explosion(emy, 100))  # 爆発エフェクト
             score.value += 10  # 10点アップ
 
-        for bomb in pg.sprite.spritecollide(bird, bombs, True):
+        for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
             if bomb.state == "inactive":  # 無効化された爆弾はダメージなし
-               continue  # こうかとんと衝突した爆弾リスト
+                continue
+            if bird.state == "hyper":  # 無敵状態なら死なずに爆弾を爆発させる
+                exps.add(Explosion(bomb, 50))  # 爆発エフェクト
+                score.value += 1  # 1点アップ
+                continue
             exps.add(Explosion(bomb, 50))
             life.num -= 1
             if life.num <= 0:
