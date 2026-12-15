@@ -414,7 +414,9 @@ def main():
             exps.add(Explosion(emy, 100))  # 爆発エフェクト
             score.value += 10  # 10点アップ
 
-        for bomb in pg.sprite.spritecollide(bird, bombs, True):  # こうかとんと衝突した爆弾リスト
+        for bomb in pg.sprite.spritecollide(bird, bombs, True):
+            if bomb.state == "inactive":  # 無効化された爆弾はダメージなし
+               continue  # こうかとんと衝突した爆弾リスト
             exps.add(Explosion(bomb, 50))
             life.num -= 1
             if life.num <= 0:
